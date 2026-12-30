@@ -12,16 +12,30 @@ function makeLookup(words) {
     /(って|とは|は|て)?(一体|いったい)?(何|なに|なん)(です|でしょう|だろう|だっけ|なの|の|か|ですか|と|て|って|言|い).*$/, /(って|とは|は|て)?(何|なに|なん)$/,
     /(って|とは|は)?(どういう|どんな|どうゆう).*$/, /(について|のこと|を|って)?(おしえて|教えて|知りたい|しりたい|調べて|しらべて|説明して).*$/, /(って|とは)$/,
   ];
-  const core = (text) => {
-    let s = norm(text).replace(HEAD, "");
-    for (let i = 0; i < 3; i++) for (const t of TAIL) { const r = s.replace(t, ""); if (r) s = r }
-    return s;
+  // 「あさって」「では」のような言葉を切りすぎないように、切る前の形も長い順に残す
+  const cores = (text) => {
+    const out = [];
+    for (let s of new Set([norm(text), norm(text).replace(HEAD, "")])) {
+      out.push(s);
+      for (let i = 0; i < 3; i++) for (const t of TAIL) { const r = s.replace(t, ""); if (r && r !== s) out.push(s = r) }
+    }
+    return out;
   };
-  // 「守って」「守ります」から「守る」、「なつかしく」から「なつかしい」を見つける
+  // 「守って」「守ります」から「守る」、「なつかしく」から「なつかしい」を見つける。活用の形に合うときだけにする
+  const ROW = { う: "わいえお", く: "かきけこ", ぐ: "がぎげご", す: "さしせそ", つ: "たちてと", ぬ: "なにねの", ぶ: "ばびべぼ", む: "まみめも", る: "らりれろ" };
+  const TE = { う: "っ", く: "い", ぐ: "い", す: "し", つ: "っ", ぬ: "ん", ぶ: "ん", む: "ん", る: "っ" };
+  const A = /^(ない|なく|なかっ|ず|れ|せ)/, I = /^(ます|まし|ませ|たい|たく|そう|ながら|なさい)/, T = /^[てたでだ]/;
+  const ICHI = /^(て|た|ない|なく|なかっ|ず|ます|まし|ませ|られ|させ|れば|よう|ろ|そう|ながら|なさい)/, ADJ = /^(く|かっ|けれ|さ$|そう)/;
   const bends = (form, q) => {
-    if (!/[うくぐすつぬぶむるい]$/.test(form)) return false;
-    const stem = form.slice(0, -1);
-    return (stem.length > 1 || /[一-龠]/.test(stem)) && q.startsWith(stem) && q.length <= stem.length + 4 && /^[ぁ-ん]*$/.test(q.slice(stem.length)) && q.length > stem.length;
+    const end = form.slice(-1), stem = form.slice(0, -1), kanji = /[一-龠々]/.test(stem);
+    if (!(stem.length > 1 || kanji) || !q.startsWith(stem)) return false;
+    const t = q.slice(stem.length); if (!t || t.length > 6 || !/^[ぁ-ん]+$/.test(t)) return false;
+    if (end === "い") return ADJ.test(t);
+    const row = ROW[end]; if (!row) return false;
+    const a = t[0], r = t.slice(1);
+    if (a === row[0] && A.test(r) || a === row[1] && (I.test(r) || (kanji && !r)) || a === row[2] && /^(ば|る|ます|ない|$)/.test(r) && (r || kanji) || a === row[3] && r === "う") return true;
+    if ((a === TE[end] || (/(行く|いく)$/.test(form) && a === "っ")) && T.test(r)) return true;
+    return end === "る" && ICHI.test(t);
   };
   const near = (a, b) => {
     if (Math.abs(a.length - b.length) > 1) return false;
@@ -38,15 +52,18 @@ function makeLookup(words) {
   // texts: 音声認識の候補（たしかな順）。 { hit, others, maybe, asked }
   return (texts) => {
     texts = [].concat(texts).filter((t) => t && t.trim());
-    const qs = [...new Set(texts.flatMap((t) => [core(t), norm(t)]))].filter(Boolean);
-    const tests = [(q, f) => q === f, (q, f) => q.replace(/(する|した|な|に|です|だ|を|が|は|の)$/, "") === f, (q, f) => bends(f, q)];
+    const qs = [...new Set(texts.flatMap(cores))].filter(Boolean), asked = texts.length ? cores(texts[0]).pop() : "";
+    // 見出しと同じ → ほかの書き方と同じ → 活用した形 → 「〜する」「〜な」などをとった形、の順に探す
+    const cut = (q) => q.replace(/(する|した|な|に|です|だ|を|が|は|の)$/, "");
+    const tests = [(q, i) => i.forms[0] === q, (q, i) => i.forms.includes(q), (q, i) => i.forms.some((f) => bends(f, q)), (q, i) => i.forms.includes(cut(q))];
     for (const test of tests) for (const q of qs) {
-      const it = items.find((i) => i.forms.some((f) => test(q, f)));
-      if (it) return { hit: it.d, others: same(it), maybe: [], asked: qs[0] };
+      const all = items.filter((i) => test(q, i)), it = all[0];
+      if (it) return { hit: it.d, others: [...new Set([...same(it), ...all.slice(1).map((o) => o.d)])].slice(0, 8), maybe: [], asked };
     }
     // 見つからないときは、にた言葉をすすめるだけにして、答えを決めつけない
-    const maybe = items.filter((i) => qs.some((q) => i.forms.some((f) => (f.length > 1 && q.includes(f)) || (f.length > 2 && near(f, q))))).slice(0, 4).map((i) => i.d);
-    return { hit: null, others: [], maybe, asked: qs[0] || "" };
+    const score = (i) => Math.max(0, ...qs.flatMap((q) => i.forms.map((f) => (f.length > 2 || (f.length > 1 && /[一-龠]/.test(f))) && q.includes(f) ? f.length + 1 : f.length > 2 && near(f, q) ? f.length : 0)));
+    const maybe = items.map((i) => [score(i), i.d]).filter((p) => p[0]).sort((x, y) => y[0] - x[0]).slice(0, 4).map((p) => p[1]);
+    return { hit: null, others: [], maybe, asked };
   };
 }
 if (typeof module !== "undefined") module.exports = { makeLookup, plain, kana };

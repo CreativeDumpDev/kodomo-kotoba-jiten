@@ -1,7 +1,10 @@
 {
 const $ = (id) => document.getElementById(id), app = $("app");
 const store = { get(k) { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : [] } catch { return [] } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
-const find = makeLookup(WORDS), byName = new Map(WORDS.map((d) => [plain(d.w), d]));
+const find = makeLookup(WORDS), byName = new Map();
+const sameName = (d) => { const f = byName.get(plain(d.w)); return f && f !== d };
+const keyOf = (d) => sameName(d) ? plain(d.w) + "（" + d.e + "）" : plain(d.w); // 同じ字で意味がちがう言葉は、英語をつけて見分ける
+for (const d of WORDS) byName.set(keyOf(d), d);
 let hist = store.get("jiten-hist").filter((w) => byName.has(w)), lacks = store.get("jiten-lack");
 let state = "idle", run = 0, session = null, again = null;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -54,10 +57,10 @@ function save() { store.set("jiten-hist", hist); store.set("jiten-lack", lacks);
 const ja = (text) => ({ text, lang: "ja-JP", rate: 0.9 });
 function answer(d, q = "", others = []) {
   stopAll();
-  again = [ja(kana(d.w) + "。"), ja(plain(d.m)), ja("英語では、"), ...d.e.split("／").map((s) => ({ text: s.replace(/\([^)]*\)/g, "").trim() + ".", lang: "en-US", rate: 0.8 })), ja("たとえば、" + plain(d.x))];
+  again = [ja(kana(d.w) + "。"), ja(plain(d.m)), ja("英語では、"), ...d.e.replace(/\([^)]*\)/g, "").split("／").map((s) => ({ text: s.trim() + ".", lang: "en-US", rate: 0.8 })), ja("たとえば、" + plain(d.x))];
   if (d.c) again.push(ja($("care").textContent));
-  show({ q, w: d.w, m: d.m, e: d.e, x: d.x, care: d.c, acts: [button("もう一度聞く", () => speak(again)), ...others.map((o) => button("ほかの「" + kana(o.w) + "」: " + plain(o.w), () => answer(o, q, [d, ...others].filter((z) => z !== o)))), ...nearby(d).map(open)] });
-  const name = plain(d.w); hist = [name, ...hist.filter((n) => n !== name)].slice(0, 60); save();
+  show({ q, w: d.w, m: d.m, e: d.e, x: d.x, care: d.c, acts: [button("もう一度聞く", () => speak(again)), ...others.map((o) => button("ほかの「" + kana(o.w) + "」: " + (plain(o.w) === plain(d.w) ? keyOf(o) === plain(o.w) ? plain(o.w) + "（" + o.e + "）" : keyOf(o) : plain(o.w)), () => answer(o, q, [d, ...others].filter((z) => z !== o)))), ...nearby(d).map(open)] });
+  const name = keyOf(d); hist = [name, ...hist.filter((n) => n !== name)].slice(0, 60); save();
   speak(again);
 }
 function ask(texts) {
