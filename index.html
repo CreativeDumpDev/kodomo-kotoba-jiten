@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>子供ことば辞典</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#123a4d);--low:light-dark(#fff3c4,#0c2a39);--ink:light-dark(#2b1a12,#fff4d6);--card:light-dark(#fff,#1d4f66);--red:#d92f26;--blue:light-dark(#1557b0,#9cd0ff);--soft:light-dark(#ffe588,#1a475c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.7 "Hiragino Maru Gothic ProN","Zen Maru Gothic","Yu Gothic",sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}main{width:100%}.low{flex:1}::placeholder{color:var(--ink);opacity:.7}
+main,.in{max-width:1080px;margin:auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.1;font-weight:900;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;min-height:44px;border-radius:22px;padding:6px 18px;font-weight:700;background:var(--card)}
+:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
+#num{font-weight:700}
+.stage{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:center;margin-top:8px}
+#bird{width:100%;max-height:430px;display:block}
+.say{background:var(--card);border-radius:32px;padding:24px 28px;min-height:270px;position:relative}
+.say::before{content:"";position:absolute;left:-22px;top:42%;border:14px solid transparent;border-right-color:var(--card);border-left:0;border-right-width:24px}
+#you{margin:0 0 6px;font-size:15px;overflow-wrap:anywhere}
+#word{font-size:clamp(32px,6vw,50px);line-height:1.5;font-weight:900;margin:0}
+#mean{font-size:clamp(19px,2.6vw,23px);line-height:2;margin:4px 0;font-weight:700}
+#en{margin:4px 0;color:var(--blue);line-height:1.9}#ent{font-size:22px;overflow-wrap:anywhere}
+#ex{margin:8px 0 0;line-height:2.1;background:var(--soft);border-radius:18px;padding:6px 16px}
+rt{font-size:.5em;font-weight:500}
+.note{margin:12px 0 0;padding:8px 16px;border-radius:18px;background:var(--red);color:#fff;font-weight:700}
+.note a{color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.row button{background:var(--soft)}
+.dock{display:grid;justify-items:center;gap:18px;margin:18px 0 8px}
+#mic{width:112px;height:112px;border-radius:50%;background:var(--red);color:#fff;padding:0;display:grid;place-items:center;box-shadow:0 8px 0 #8f1a14}
+#mic:active{transform:translateY(5px);box-shadow:0 3px 0 #8f1a14}
+#mic svg{width:52px}#mic:disabled{opacity:.5}
+#stat{font-weight:900;font-size:20px;margin:6px 0 -8px;text-align:center}
+form{display:flex;gap:8px;width:min(100%,520px)}
+form input{flex:1;min-height:48px;border-radius:24px;border:3px solid var(--ink);background:var(--card);padding:4px 18px}
+form button{background:var(--ink);color:var(--bg)}
+.low{background:var(--low)}h2{font-size:24px;font-weight:900;margin:12px 0}
+#hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px;padding:0;list-style:none}
+#hist li{background:var(--card);border-radius:20px;display:flex}
+#hist .o{flex:1;text-align:left;background:none;padding:12px 16px;line-height:1.6}
+#hist b{display:block;font-size:21px}#hist .x{background:none;padding:0 14px}
+small,.adult{font-size:14px}.adult{padding-bottom:32px}
+.adult summary{font-weight:700;min-height:44px;cursor:pointer}
+#wing{transform-origin:150px 190px}#jaw{transform-origin:222px 128px}
+.talk #jaw{animation:j .26s infinite alternate}.hear #head{transform:rotate(-7deg);transform-origin:180px 190px}
+.think #pupil{transform:translate(3px,-6px)}.talk #wing{animation:w .5s infinite alternate}
+.hear #mic{animation:p 1s infinite alternate}
+@keyframes j{to{transform:rotate(16deg)}}@keyframes w{to{transform:rotate(7deg)}}@keyframes p{to{box-shadow:0 8px 0 #8f1a14,0 0 0 16px #d92f2655}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:640px){.stage{grid-template-columns:minmax(0,1fr);gap:14px}#bird{height:190px}.say{padding:18px 20px;min-height:170px}.say::before{left:46%;top:-22px;border:14px solid transparent;border-bottom:24px solid var(--card);border-top:0}</style></head><body>
+<main id="app">
+<header><h1>子供ことば辞典</h1><span id="num"></span></header>
+<div class="stage">
+<svg id="bird" viewBox="0 0 360 400" role="img" aria-label="オウムのキャラクター">
+<path d="M0 338Q90 322 190 336T360 326V350Q270 344 180 354T0 358Z" fill="#7b4526"/><path d="M0 352Q90 342 180 350T360 344V350Q270 346 180 356T0 360Z" fill="#54290f"/>
+<path d="M118 268Q84 330 92 396L122 378 136 400Q168 344 172 282Z" fill="#1557b0"/><path d="M142 290Q124 340 128 384L136 400Q168 344 172 282Z" fill="#0e3f86"/>
+<path d="M180 66Q106 72 100 176 92 300 172 338 262 326 262 214 260 70 180 66Z" fill="#e4382e"/>
+<path d="M216 214Q250 262 200 332 262 312 262 214 262 180 250 150Z" fill="#b9241c"/>
+<path d="M186 214Q152 262 184 324 232 306 228 236Z" fill="#ff7a4d"/>
+<g id="wing"><path d="M108 170Q70 236 100 316 150 296 172 226 168 172 128 160Z" fill="#ffb81c"/><path d="M96 214Q82 268 100 316 146 298 164 246 130 256 96 214Z" fill="#1f9d6b"/><path d="M91 262Q90 292 100 316 132 304 150 274 116 284 91 262Z" fill="#1557b0"/></g>
+<g id="head"><path d="M152 78Q128 30 160 14 160 40 176 50 178 14 206 10 194 38 204 70Z" fill="#ffb81c"/>
+<path d="M180 60Q110 64 110 134 114 196 184 196 246 190 246 126 242 62 180 60Z" fill="#f04a3e"/>
+<path d="M176 92Q142 104 150 146 166 178 206 170 236 154 226 112 206 84 176 92Z" fill="#fff6e6"/>
+<path id="jaw" d="M212 134Q232 160 240 152 252 142 244 128Z" fill="#33201a"/>
+<path d="M206 100Q264 84 276 132 280 158 262 168 260 140 212 142 198 122 206 100Z" fill="#4a3026"/><path d="M214 104Q254 96 266 126 240 108 212 118Z" fill="#7d5a4a"/>
+<circle cx="180" cy="124" r="17" fill="#2b1a12"/><g id="pupil"><circle cx="186" cy="118" r="6" fill="#fff"/></g></g>
+<g fill="none" stroke="#33201a" stroke-width="9" stroke-linecap="round"><path d="M160 334v16M174 336v16M206 330v16M220 326v16"/></g>
+</svg>
+<section class="say" aria-live="polite"><p id="you"></p><p id="word"></p><p id="mean"></p><p id="en" hidden><span>英語では</span> <b id="ent"></b></p><p id="ex" hidden></p>
+<p id="care" class="note" hidden>おうちの人や先生にも聞いてみよう</p>
+<p id="sos" class="note" hidden>一人でがまんしないで、おうちの人や先生に話してね。スイスの子供の相談電話（ドイツ語・フランス語・イタリア語、無料）は <a href="tel:147">147</a></p>
+<div class="row" id="acts"></div></section>
+</div>
+<div class="dock"><p id="stat" role="status">準備しているよ</p>
+<button id="mic" disabled aria-label="はなす"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><g id="im"><rect x="17" y="4" width="14" height="25" rx="7" fill="currentColor"/><path d="M9 23a15 15 0 0 0 30 0M24 38v6M16 44h16"/></g><rect id="is" x="12" y="12" width="24" height="24" rx="4" fill="currentColor" hidden/></svg></button>
+<form id="f"><input id="q" maxlength="120" autocomplete="off" aria-label="文字で聞く" placeholder="文字でも聞けるよ"><button>聞く</button></form></div>
+</main>
+<div class="low"><div class="in"><h2>調べた言葉</h2><p id="none">調べた言葉がここにならぶよ。</p><ul id="hist"></ul>
+<section id="lack" hidden><h2>まだのっていない言葉</h2><p>聞かれたけれど、この辞典になかった言葉です。</p><p id="lacks"></p><button id="lclr">消す</button></section>
+<details class="adult"><summary>おとなの方へ</summary><p>この辞典はAIにつながりません。答えはすべて、アプリの中に入っている言葉から出します。</p><p>声の聞き取りと読み上げには、iPadの機能を使います。iPadの設定によっては、聞き取りのために声がAppleに送られます。設定の「一般」→「キーボード」で、音声入力をオンにしてください。</p><p>iPadではSafariで開いてください。ホーム画面に追加して開くと、マイクが動きません。</p><p>調べた言葉は、このブラウザの中だけに保存されます。</p><button id="clr">調べた言葉を全部消す</button></details></div></div>
+<script src="words.js"></script><script src="lookup.js"></script><script src="app.js"></script>
+</body></html>
