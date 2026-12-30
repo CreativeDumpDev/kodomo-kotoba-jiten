@@ -12,15 +12,17 @@ function makeLookup(words) {
     /(って|とは|は|て)?(一体|いったい)?(何|なに|なん)(です|でしょう|だろう|だっけ|なの|の|か|ですか|と|て|って|言|い).*$/, /(って|とは|は|て)?(何|なに|なん)$/,
     /(って|とは|は)?(どういう|どんな|どうゆう).*$/, /(について|のこと|を|って)?(おしえて|教えて|知りたい|しりたい|調べて|しらべて|説明して).*$/, /(って|とは)$/,
   ];
-  // 「あさって」「では」のような言葉を切りすぎないように、切る前の形も長い順に残す
+  // 聞き方の部分（「って何」など）を後ろから切る。「ぎんなん」「タイミング」のような言葉を切りすぎないように、長い順に全部の切り方を試す
+  const ENDS = TAIL.map((t) => new RegExp("^(?:" + t.source + ")"));
   const cores = (text) => {
     const out = [];
-    for (let s of new Set([norm(text), norm(text).replace(HEAD, "")])) {
+    for (const s of new Set([norm(text), norm(text).replace(HEAD, "")])) {
       out.push(s);
-      for (let i = 0; i < 3; i++) for (const t of TAIL) { const r = s.replace(t, ""); if (r && r !== s) out.push(s = r) }
+      for (let k = s.length - 1; k > 0; k--) if (ENDS.some((t) => t.test(s.slice(k)))) out.push(s.slice(0, k));
     }
     return out;
   };
+  const nameOf = (text) => { const c = cores(text); return c.slice(1).find((s) => !/(って|とは|は|の|を|が|っ|と|て|どういう|何|なん|なに)$/.test(s)) || c[c.length - 1] };
   // 「守って」「守ります」から「守る」、「なつかしく」から「なつかしい」を見つける。活用の形に合うときだけにする
   const ROW = { う: "わいえお", く: "かきけこ", ぐ: "がぎげご", す: "さしせそ", つ: "たちてと", ぬ: "なにねの", ぶ: "ばびべぼ", む: "まみめも", る: "らりれろ" };
   const TE = { う: "っ", く: "い", ぐ: "い", す: "し", つ: "っ", ぬ: "ん", ぶ: "ん", む: "ん", る: "っ" };
@@ -52,7 +54,7 @@ function makeLookup(words) {
   // texts: 音声認識の候補（たしかな順）。 { hit, others, maybe, asked }
   return (texts) => {
     texts = [].concat(texts).filter((t) => t && t.trim());
-    const qs = [...new Set(texts.flatMap(cores))].filter(Boolean), asked = texts.length ? cores(texts[0]).pop() : "";
+    const qs = [...new Set(texts.flatMap(cores))].filter(Boolean), asked = texts.length ? nameOf(texts[0]) : "";
     // 見出しと同じ → ほかの書き方と同じ → 活用した形 → 「〜する」「〜な」などをとった形、の順に探す
     const cut = (q) => q.replace(/(する|した|な|に|です|だ|を|が|は|の)$/, "");
     const tests = [(q, i) => i.forms[0] === q, (q, i) => i.forms.includes(q), (q, i) => i.forms.some((f) => bends(f, q)), (q, i) => i.forms.includes(cut(q))];
@@ -61,7 +63,7 @@ function makeLookup(words) {
       if (it) return { hit: it.d, others: [...new Set([...same(it), ...all.slice(1).map((o) => o.d)])].slice(0, 8), maybe: [], asked };
     }
     // 見つからないときは、にた言葉をすすめるだけにして、答えを決めつけない
-    const score = (i) => Math.max(0, ...qs.flatMap((q) => i.forms.map((f) => (f.length > 2 || (f.length > 1 && /[一-龠]/.test(f))) && q.includes(f) ? f.length + 1 : f.length > 2 && near(f, q) ? f.length : 0)));
+    const score = (i) => Math.max(0, ...qs.flatMap((q) => i.forms.map((f) => (f.length > 2 || (f.length > 1 && /[一-龠]/.test(f))) && q.includes(f) ? f.length + 1 : f.length > 2 && (q === asked || !qs.includes(asked)) && near(f, q) ? f.length : 0)));
     const maybe = items.map((i) => [score(i), i.d]).filter((p) => p[0]).sort((x, y) => y[0] - x[0]).slice(0, 4).map((p) => p[1]);
     return { hit: null, others: [], maybe, asked };
   };
