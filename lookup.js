@@ -59,7 +59,7 @@ function makeLookup(words) {
     const cut = (q) => q.replace(/(する|した|な|に|です|だ|を|が|は|の)$/, "");
     const tests = [(q, i) => i.forms[0] === q, (q, i) => i.forms.includes(q), (q, i) => i.forms.some((f) => bends(f, q)), (q, i) => i.forms.includes(cut(q))];
     for (const test of tests) for (const q of qs) {
-      const all = items.filter((i) => test(q, i)), it = all[0];
+      const all = items.filter((i) => test(q, i)), it = all.find((i) => texts[0].includes(plain(i.d.w))) || all[0]; // 「デモ」と「でも」は、聞こえた字のほうを先に出す
       if (it) return { hit: it.d, others: [...new Set([...same(it), ...all.slice(1).map((o) => o.d)])].slice(0, 8), maybe: [], asked };
     }
     // 見つからないときは、にた言葉をすすめるだけにして、答えを決めつけない
